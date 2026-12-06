@@ -63,6 +63,12 @@ type NES20DBGame struct {
 		Sha1  string `xml:"sha1,attr"`
 		Sum16 string `xml:"sum16,attr"`
 	} `xml:"chrrom"`
+	Footer struct {
+		Text  string `xml:",chardata"`
+		Size  uint64 `xml:"size,attr"`
+		Crc32 string `xml:"crc32,attr"`
+		Sha1  string `xml:"sha1,attr"`
+	}
 	Rom struct {
 		Text  string `xml:",chardata"`
 		Size  uint64 `xml:"size,attr"`
@@ -163,6 +169,13 @@ func MarshalNES20DBXMLFromROMMap(nesRoms map[string]*NESTool.NESROM, enableOrgan
 			binary.BigEndian.PutUint16(chrSum16Bytes, nesRoms[index].Header20.CHRROMSum16)
 
 			tempGame.Chrrom.Sum16 = strings.ToUpper(hex.EncodeToString(chrSum16Bytes))
+
+			tempGame.Footer.Size = nesRoms[index].Header20.MiscROMCalculatedSize
+			tempGame.Footer.Sha1 = strings.ToUpper(hex.EncodeToString(nesRoms[index].Header20.MiscROMSHA1[:]))
+
+			footerCrc32Bytes := make([]byte, 4)
+			binary.BigEndian.PutUint32(footerCrc32Bytes, nesRoms[index].Header20.MiscROMCRC32)
+			tempGame.Footer.Crc32 = strings.ToUpper(hex.EncodeToString(footerCrc32Bytes))
 
 			tempGame.Rom.Size = nesRoms[index].Size
 			tempGame.Rom.Sha1 = strings.ToUpper(hex.EncodeToString(nesRoms[index].SHA1[:]))
@@ -305,6 +318,15 @@ func UnmarshalNES20DBXMLToROMMap(xmlPayload string, enableOrganization bool) (ma
 		if enableOrganization {
 			tempRelativePath := strings.TrimSpace(xmlStruct.Games[index].Comment)
 			tempRelativePath = strings.ReplaceAll(tempRelativePath, "\\", string(os.PathSeparator))
+			tempRelativePath = strings.ReplaceAll(tempRelativePath, "&amp;", "&")
+			tempRelativePath = strings.ReplaceAll(tempRelativePath, "&lt;", "<")
+			tempRelativePath = strings.ReplaceAll(tempRelativePath, "&gt;", ">")
+			tempRelativePath = strings.ReplaceAll(tempRelativePath, "&apos;", "'")
+			tempRelativePath = strings.ReplaceAll(tempRelativePath, "&quot;", "\"")
+			if strings.Contains(tempRelativePath, "; ") {
+				tempSplitRelativePath := strings.Split(tempRelativePath, "; ")
+				tempRelativePath = tempSplitRelativePath[0]
+			}
 			tempRom.RelativePath = tempRelativePath
 		}
 
@@ -361,6 +383,20 @@ func UnmarshalNES20DBXMLToROMMap(xmlPayload string, enableOrganization bool) (ma
 			chrRomSha1ZeroBytes, err := hex.DecodeString(strings.ToLower(SHA1_ZERO_SUM))
 			if err == nil {
 				copy(tempRom.Header20.CHRROMSHA1[:], chrRomSha1ZeroBytes)
+			}
+		}
+
+		tempRom.Header20.MiscROMCalculatedSize = xmlStruct.Games[index].Footer.Size
+
+		if xmlStruct.Games[index].Footer.Size > 0 {
+			footerRomCrc32Bytes, err := hex.DecodeString(strings.ToLower(xmlStruct.Games[index].Footer.Crc32))
+			if err == nil {
+				tempRom.Header20.MiscROMCRC32 = binary.BigEndian.Uint32(footerRomCrc32Bytes)
+			}
+
+			footerRomSha1Bytes, err := hex.DecodeString(strings.ToLower(xmlStruct.Games[index].Footer.Sha1))
+			if err == nil {
+				copy(tempRom.Header20.MiscROMSHA1[:], footerRomSha1Bytes)
 			}
 		}
 

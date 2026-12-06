@@ -807,6 +807,11 @@ func UnmarshalXMLToROMMap(xmlPayload string, enableInes bool, preserveTrainer bo
 		}
 
 		tempRom.Name = xmlStruct.XMLROMs[index].Name
+		tempRom.Name = strings.ReplaceAll(tempRom.Name, "&amp;", "&")
+		tempRom.Name = strings.ReplaceAll(tempRom.Name, "&lt;", "<")
+		tempRom.Name = strings.ReplaceAll(tempRom.Name, "&gt;", ">")
+		tempRom.Name = strings.ReplaceAll(tempRom.Name, "&apos;", "'")
+		tempRom.Name = strings.ReplaceAll(tempRom.Name, "&quot;", "\"")
 		tempRom.Size = xmlStruct.XMLROMs[index].Size
 
 		if enableOrganization {

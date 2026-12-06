@@ -59,17 +59,22 @@ func main() {
 
 	// Options validation
 	if *romSetCommand != "read" && *romSetCommand != "write" && *romSetCommand != "transform" && *romSetCommand != "rominfo" && *romSetCommand != "editheaderfield" {
+		println("Invalid -operation")
 		printUsage()
 		os.Exit(1)
 	}
 
 	if *romSetSourceDirectory == "" && *romSetCommand != "transform" && *romSetCommand != "rominfo" && *romSetCommand != "editheaderfield" {
+		println("-rom-source-path can only be omitted for")
+		println("transform, rominfo, or editheaderfield operations")
 		printUsage()
 		os.Exit(1)
 	}
 
 	if *romSetCommand == "write" && *romOutputBasePath == "" {
 		if *romSetOrganization {
+			println("When the -organization flag is used,")
+			println("-rom-output-base-path is also required")
 			printUsage()
 			os.Exit(1)
 		} else {
@@ -78,6 +83,7 @@ func main() {
 	}
 
 	if *xmlFormat != "default" && *xmlFormat != "nes20db" {
+		println("-xml-format must be either default or nes20db")
 		printUsage()
 		os.Exit(1)
 	}
@@ -108,6 +114,8 @@ func main() {
 	}
 
 	if *romSetCommand == "transform" && (*formatTransformDestination == "" || *formatTransformType == "") {
+		println("When -operation is transform,")
+		println("-format-transform-destination and -format-transform-type are required")
 		printUsage()
 		os.Exit(1)
 	}
@@ -117,11 +125,14 @@ func main() {
 	}
 
 	if *romSetCommand == "rominfo" && *romToAnalyze == "" {
+		println("When -operation is rominfo, -rom-file is required")
 		printUsage()
 		os.Exit(1)
 	}
 
 	if *romSetCommand == "editheaderfield" && (*romFieldName == "" || *romFieldValue == "" || *inputRom == "" || *outputRom == "") {
+		println("When -operation is editheaderfield, the following flags are required:")
+		println("-rom-field-name, -rom-field-value, -input-rom, -output-rom")
 		printUsage()
 		os.Exit(1)
 	}
